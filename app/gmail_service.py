@@ -18,7 +18,9 @@ TRASH = '"[Gmail]/Trash"'
 
 JOB_TERMS = re.compile(
     r"job alert|jobs for you|job recommendation|new jobs|indeed|naukri|"
-    r"linkedin|careers|python developer|backend developer|software engineer|"
+    r"linkedin|foundit|monsterindia|instahyre|cutshort|hirist|iimjobs|shine|"
+    r"timesjobs|glassdoor|wellfound|greenhouse|lever\.co|workday|careers|"
+    r"python developer|backend developer|software engineer|"
     r"ai engineer|fastapi|genai",
     re.IGNORECASE
 )
@@ -74,7 +76,8 @@ def _gmail_message_id(fetch_data):
                 return match.group(1).decode("ascii")
     return None
 
-def fetch_job_emails():
+def fetch_job_emails(skip_message_ids=None):
+    skip_message_ids = {str(x) for x in (skip_message_ids or set())}
     client = _connect()
     results = []
     try:
@@ -90,6 +93,14 @@ def fetch_job_emails():
         # Limit each sync to the latest 500 messages for predictable runtime.
         uids = data[0].split()[-500:]
         for uid in uids:
+            # Read only Gmail's stable ID first. Previously seen/applied alerts are
+            # skipped before downloading their message body.
+            typ, meta = client.uid("fetch", uid, "(X-GM-MSGID)")
+            if typ != "OK" or not meta:
+                continue
+            message_id = _gmail_message_id(meta)
+            if message_id and message_id in skip_message_ids:
+                continue
             typ, fetched = client.uid("fetch", uid, "(X-GM-MSGID RFC822)")
             if typ != "OK" or not fetched:
                 continue
@@ -103,7 +114,7 @@ def fetch_job_emails():
             searchable = f"{subject} {sender} {body[:5000]}"
             if not JOB_TERMS.search(searchable):
                 continue
-            message_id = _gmail_message_id(fetched)
+            message_id = _gmail_message_id(fetched) or message_id
             if not message_id:
                 # No stable Gmail message ID means we cannot safely trash it later.
                 continue

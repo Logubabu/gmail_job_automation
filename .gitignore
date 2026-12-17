@@ -8,3 +8,6 @@ playwright/.auth/
 data/
 resume/
 .vscode/
+
+profile.json
+browser_data/

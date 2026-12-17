@@ -1,0 +1,31 @@
+{
+  "first_name": "Loganathan",
+  "last_name": "R",
+  "full_name": "Loganathan R",
+  "email": "loganathanrbl@gmail.com",
+  "country_code": "+91",
+  "phone": "8489808561",
+  "city": "Chennai",
+  "state": "Tamil Nadu",
+  "country": "India",
+  "address": "40A, 66 Pari Street, Choolaimedu, Chennai - 600094",
+  "pincode": "600094",
+  "skills": [
+    "Python",
+    "MySQL",
+    "MongoDB",
+    "Docker",
+    "JavaScript",
+    "React",
+    "Git",
+    "RESTful APIs"
+  ],
+  "linkedin_url": "",
+  "portfolio_url": "https://loganathanr-portfolio.lovable.app/",
+  "years_experience": "4 years 5 months",
+  "current_company": "Populus Empowerment Network Pvt Ltd",
+  "current_title": "Software Engineer",
+  "notice_period": "Immediate Joiner",
+  "current_salary": "8.5 LPA",
+  "expected_salary": "12 LPA"
+}
