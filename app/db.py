@@ -283,6 +283,15 @@ def list_jobs(status=None, min_score=0):
                 (min_score,)).fetchall()
         return [dict(r) for r in rows]
 
+def get_job_counts():
+    cleanup_expired_applied_jobs()
+    with connect() as db:
+        applied = db.execute("SELECT COUNT(*) FROM jobs WHERE status='Applied'").fetchone()[0]
+        yet_to_apply = db.execute(
+            "SELECT COUNT(*) FROM jobs WHERE status IN ('New', 'Review', 'Ready to Apply', 'Interview')"
+        ).fetchone()[0]
+        return {"applied": applied, "yet_to_apply": yet_to_apply}
+
 def get_job(job_id):
     with connect() as db:
         row = db.execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone()

@@ -8,7 +8,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 from app.config import APP_NAME, MIN_MATCH_SCORE
-from app.db import init_db, upsert_job, list_jobs, get_job, update_status, cleanup_expired_applied_jobs, get_known_message_ids, was_already_applied
+from app.db import init_db, upsert_job, list_jobs, get_job, get_job_counts, update_status, cleanup_expired_applied_jobs, get_known_message_ids, was_already_applied
 from app.gmail_service import fetch_job_emails, move_message_to_trash
 from app.extractor import extract_job
 from app.matcher import read_resume, score_job, build_application_notes
@@ -72,6 +72,10 @@ def sync_gmail():
 @app.get("/api/jobs")
 def jobs(status: str | None = None, min_score: int = MIN_MATCH_SCORE):
     return list_jobs(status, min_score)
+
+@app.get("/api/job-counts")
+def job_counts():
+    return get_job_counts()
 
 @app.get("/api/jobs/{job_id}")
 def job_detail(job_id: int):
