@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Job Assistant</title><style>
+body{font:15px system-ui;margin:0;background:#f4f6fa;color:#172033}header{background:#172033;color:white;padding:22px 5%}
+main{max-width:1100px;margin:25px auto;padding:0 18px}button,select{padding:9px 13px;border:1px solid #ccd3df;border-radius:8px;background:white;cursor:pointer}
+button.primary{background:#2457d6;color:white;border:0}.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+.card{background:white;border:1px solid #e0e5ed;border-radius:12px;padding:16px;margin:12px 0}.meta{color:#637087;font-size:13px}
+.score{font-weight:700;color:#176b43}a{color:#2457d6}pre{white-space:pre-wrap;background:#f6f7fa;padding:12px;border-radius:8px}
+</style></head><body><header><h2>Job Application Assistant</h2>Gmail alerts · Resume matching · Application tracking</header>
+<main><div class="toolbar"><button class="primary" onclick="sync()">Sync Gmail job alerts</button>
+<select id="status" onchange="loadJobs()"><option value="">All statuses</option><option>New</option><option>Review</option>
+<option>Ready to Apply</option><option>Applied</option><option>Interview</option><option>Rejected</option><option>Not Relevant</option></select>
+<button onclick="loadJobs()">Refresh</button></div><div id="message" class="meta">Sync Gmail to discover jobs.</div><div id="jobs"></div></main>
+<script>
+async function sync(){let m=document.getElementById('message');m.textContent='Connecting to Gmail…';
+try{let r=await fetch('/api/sync-gmail',{method:'POST'}),d=await r.json();if(!r.ok)throw Error(d.detail||'Sync failed');
+m.textContent=`Checked ${d.emails_checked} emails. ${d.note}`;loadJobs()}catch(e){m.textContent='Error: '+e.message}}
+async function loadJobs(){let s=document.getElementById('status').value;
+let r=await fetch('/api/jobs?min_score=0'+(s?'&status='+encodeURIComponent(s):'')),jobs=await r.json(),root=document.getElementById('jobs');root.innerHTML='';
+if(!jobs.length){root.textContent='No jobs found yet. Click Sync Gmail job alerts.';return}
+for(let j of jobs){let el=document.createElement('section');el.className='card';let h=document.createElement('h3');h.textContent=j.title;el.append(h);
+let meta=document.createElement('div');meta.className='meta';meta.textContent=[j.company,j.location,j.salary].filter(Boolean).join(' · ');el.append(meta);
+let sc=document.createElement('p');sc.className='score';sc.textContent=`Match: ${j.match_score}/100 · ${j.status}`;el.append(sc);
+let sk=document.createElement('p');sk.textContent='Matched skills: '+(j.matched_skills||'Not detected');el.append(sk);
+let bar=document.createElement('div');bar.className='toolbar';if(j.apply_url){let a=document.createElement('a');a.href=j.apply_url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Open application page';bar.append(a)}
+let b=document.createElement('button');b.textContent='Prepare application notes';b.onclick=()=>prepare(j.id);bar.append(b);
+let applied=document.createElement('button');applied.textContent='Mark Applied & Move Email to Trash';
+applied.onclick=()=>markApplied(j.id);bar.append(applied);
+let sel=document.createElement('select');['New','Review','Ready to Apply','Applied','Interview','Rejected','Not Relevant'].forEach(x=>{let o=document.createElement('option');o.text=x;o.selected=x===j.status;sel.add(o)});
+sel.onchange=()=>setStatus(j.id,sel.value);bar.append(sel);el.append(bar);
+let det=document.createElement('details'),sum=document.createElement('summary');sum.textContent='Email/job description';det.append(sum);
+let p=document.createElement('p');p.textContent=(j.description||'').slice(0,2500);det.append(p);el.append(det);root.append(el)}}
+async function prepare(id){let r=await fetch(`/api/jobs/${id}/application-notes`),d=await r.json(),w=window.open('','_blank');
+if(w){w.document.write('<pre></pre>');w.document.querySelector('pre').textContent=d.notes}}
+async function setStatus(id,status){await fetch(`/api/jobs/${id}/status`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({status})});loadJobs()}
+loadJobs();
+</script></body></html>
